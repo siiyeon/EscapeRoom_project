@@ -24,6 +24,13 @@ public class RainWeather : MonoBehaviour
     [Header("천둥 (초 간격)")]
     public Vector2 thunderInterval = new Vector2(25f, 55f);
 
+    [Header("실내 어둡게 (손전등을 켜야 잘 보이게)")]
+    public float indoorMoonlight = 0.03f;    // 학교 안에 있을 때 달빛 세기 (밖에서는 원래 값)
+    public float roomLightScale = 0f;         // 교실 씬(과학실·음악실) 천장 근처 조명 세기 배율 (0 = 끔: 천장에 동그랗게 빛나는 자국이 생겨서)
+    public Color roomAmbient = new Color(0.02f, 0.02f, 0.026f);   // 교실 씬 주변광 (손전등 없이도 윤곽만 겨우 보이게)
+    Light moon;
+    float moonOutdoor;
+
     PrologueAudio audioFx;
     ParticleSystem rain;
     Transform player;
@@ -79,6 +86,37 @@ public class RainWeather : MonoBehaviour
             rain.Simulate(rain.main.startLifetime.constant, true, true); // 빗방울이 바닥까지 떨어져 있는 상태로
         }
         rain.Play();
+        SetupDarkness();
+    }
+
+    // 씬마다 조명을 찾아 둔다. 교실 씬은 처음 열릴 때 천장 조명을 어둡게, 학교는 실내에 있을 때만 달빛을 줄인다
+    void SetupDarkness()
+    {
+        moon = null;
+        foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+        {
+            if (l.type == LightType.Directional && schoolScene && (moon == null || l.name == "Moonlight")) moon = l;
+            if (!schoolScene && l.name == "Room Light" && !l.name.EndsWith("_Dimmed"))
+            {
+                l.intensity *= roomLightScale;
+                if (roomLightScale <= 0f) l.enabled = false;
+                l.name += "_Dimmed";
+            }
+        }
+        if (moon != null) moonOutdoor = moon.intensity;
+        if (!schoolScene)
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = roomAmbient;
+        }
+        ApplyMoon(true);
+    }
+
+    void ApplyMoon(bool instant)
+    {
+        if (moon == null) return;
+        float target = indoors ? Mathf.Min(indoorMoonlight, moonOutdoor) : moonOutdoor;
+        moon.intensity = instant ? target : Mathf.MoveTowards(moon.intensity, target, Time.deltaTime * 0.5f);
     }
 
     void Awake()
@@ -100,6 +138,7 @@ public class RainWeather : MonoBehaviour
         // 학교 밖/안 판단 → 빗소리
         indoors = !schoolScene || (player != null && IsUnderRoof(player.position));
         audioFx.SetRain(indoors ? PrologueAudio.RainMode.Indoor : PrologueAudio.RainMode.Outside);
+        ApplyMoon(false); // 건물에 들어가면 1초 정도에 걸쳐 어두워진다
 
         // 빗줄기는 학교 씬에서만, 플레이어를 따라다닌다 (높이는 고정)
         var emission = rain.emission;
