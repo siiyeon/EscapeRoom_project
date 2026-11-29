@@ -212,16 +212,21 @@ public class InventoryUI : MonoBehaviour
         Label(new Rect(900f, 815f, 630f, 34f), "[WASD] 이동    [TAB] 닫기    [마우스 좌클릭] 사용", hintStyle);
     }
 
-    // 임무: 오른쪽 설명 칸(네모)과 같은 위치에, 네모 너비보다 살짝 작게 꽉 차도록 글자 크기를 자동으로 맞춘다
+    // 임무: 오른쪽 설명 칸(네모)과 같은 가로 범위, 바로 위.
+    // 글자 크기는 임무가 바뀌어도 항상 같다 (기준 문장이 네모 너비보다 살짝 작게 들어가는 크기).
+    // 기준 문장보다 긴 임무가 생기면 그때만 네모 안에 들어가도록 줄인다.
+    const string MissionSizeReference = "[임무: 손전등을 켜고 과학실로 이동해보자]";
+
     void DrawMission()
     {
         Rect box = T(new Rect(1120f, 34f, 410f, 70f));   // 아래 설명 칸(1120, 폭 410)과 같은 가로 범위
         var content = new GUIContent("[임무: " + Mission.Current + "]");
         missionStyle.fontSize = 100;
-        float width100 = missionStyle.CalcSize(content).x;
-        int size = Mathf.FloorToInt(100f * box.width * 0.95f / Mathf.Max(width100, 1f));
-        size = Mathf.Clamp(size, Mathf.RoundToInt(16f * k), Mathf.RoundToInt(56f * k)); // 너무 작거나 크지 않게
-        missionStyle.fontSize = size;
+        float refWidth = missionStyle.CalcSize(new GUIContent(MissionSizeReference)).x;
+        float textWidth = missionStyle.CalcSize(content).x;
+        float fit = box.width * 0.95f;
+        int size = Mathf.FloorToInt(100f * fit / Mathf.Max(refWidth, textWidth, 1f));
+        missionStyle.fontSize = Mathf.Max(size, Mathf.RoundToInt(14f * k));
         missionStyle.alignment = TextAnchor.MiddleCenter;
         GUI.Label(box, content, missionStyle);
     }
