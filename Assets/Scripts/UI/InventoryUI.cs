@@ -144,7 +144,7 @@ public class InventoryUI : MonoBehaviour
 
     void Open()
     {
-        if (SceneTravel.IsTraveling || IsOpen || IntroRadio.IsPlaying) return; // 시작 무전 연출 중에는 안 열림
+        if (SceneTravel.IsTraveling || IsOpen || IntroRadio.IsPlaying || EntranceShutter.ScarePlaying) return; // 연출 중에는 안 열림
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == SceneTravel.PrologueSceneName) return; // 프롤로그 컷신 중에는 안 열림
         IsOpen = true;
         IReadOnlyList<InventoryItem> list = section == Section.Gear ? Inventory.Gear : Inventory.Items;
@@ -200,7 +200,7 @@ public class InventoryUI : MonoBehaviour
 
         // 위쪽: 제목 / 임무
         Label(new Rect(70f, 40f, 600f, 60f), "INVENTORY", titleStyle);
-        Label(new Rect(900f, 48f, 630f, 40f), "[임무: " + Mission.Current + "]", missionStyle);
+        DrawMission();
 
         DrawGear(new Vector2(70f, 160f));
         DrawItems(new Vector2(560f, 160f));
@@ -210,6 +210,20 @@ public class InventoryUI : MonoBehaviour
         // 아래쪽: 조작 안내 (화면 맨 아래 띠에만 그린다 → 설명 칸에는 절대 겹치지 않음)
         Fill(new Rect(40f, 800f, 1520f, 1f), Line);
         Label(new Rect(900f, 815f, 630f, 34f), "[WASD] 이동    [TAB] 닫기    [마우스 좌클릭] 사용", hintStyle);
+    }
+
+    // 임무: 오른쪽 설명 칸(네모)과 같은 위치에, 네모 너비보다 살짝 작게 꽉 차도록 글자 크기를 자동으로 맞춘다
+    void DrawMission()
+    {
+        Rect box = T(new Rect(1120f, 34f, 410f, 70f));   // 아래 설명 칸(1120, 폭 410)과 같은 가로 범위
+        var content = new GUIContent("[임무: " + Mission.Current + "]");
+        missionStyle.fontSize = 100;
+        float width100 = missionStyle.CalcSize(content).x;
+        int size = Mathf.FloorToInt(100f * box.width * 0.95f / Mathf.Max(width100, 1f));
+        size = Mathf.Clamp(size, Mathf.RoundToInt(16f * k), Mathf.RoundToInt(56f * k)); // 너무 작거나 크지 않게
+        missionStyle.fontSize = size;
+        missionStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(box, content, missionStyle);
     }
 
     void DrawGear(Vector2 origin)
@@ -343,7 +357,7 @@ public class InventoryUI : MonoBehaviour
         // 맑은 고딕에는 기울임꼴이 없고 굵은 글씨는 별도 글꼴이라, 가짜로 기울이거나 굵게 만들면 글씨가 깨진다
         font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 24);
         titleStyle = Style(40, FontStyle.Normal, TextAnchor.MiddleLeft, TextMain);
-        missionStyle = Style(22, FontStyle.Normal, TextAnchor.MiddleRight, MissionRed);
+        missionStyle = Style(30, FontStyle.Normal, TextAnchor.MiddleRight, MissionRed);
         headerStyle = Style(21, FontStyle.Normal, TextAnchor.MiddleLeft, TextDim);
         itemTitleStyle = Style(28, FontStyle.Normal, TextAnchor.MiddleLeft, TextMain);
         descStyle = Style(21, FontStyle.Normal, TextAnchor.UpperLeft, TextDim);

@@ -34,6 +34,18 @@ public class PlayerController : MonoBehaviour
     private bool isCrouching = false;
     private bool isGrounded = false;
 
+    // 연출(예: 셔터가 떨어진 뒤 고개 돌리기)에서 시점을 직접 정할 때 사용
+    public float Yaw => transform.eulerAngles.y;
+    public float Pitch => cameraPitch;
+
+    /// <summary>몸 방향(yaw)과 고개 각도(pitch, 아래가 +)를 바로 설정한다. 다시 조작할 때 시점이 튀지 않게 저장도 함께.</summary>
+    public void SetLook(float yaw, float pitch)
+    {
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        cameraPitch = Mathf.Clamp(pitch, maxLookDownAngle, maxLookUpAngle);
+        if (cameraTransform != null) cameraTransform.localEulerAngles = new Vector3(cameraPitch, 0f, 0f);
+    }
+
     void Start()
     {
         controller = GetComponent<CharacterController>();

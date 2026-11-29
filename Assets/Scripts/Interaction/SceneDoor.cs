@@ -70,7 +70,6 @@ public class SceneDoor : MonoBehaviour
     void Update()
     {
         if (isLocked || SceneTravel.IsTraveling || KeyPickup.ConsumedInteractionThisFrame || InventoryUI.IsOpen || Keyboard.current == null) return;
-        if (!Keyboard.current.eKey.wasPressedThisFrame) return;
 
         if (player == null)
         {
@@ -80,6 +79,9 @@ public class SceneDoor : MonoBehaviour
         }
         if (!EnsureReady()) return;
         if (Vector3.Distance(interactCenter, player.position) > interactionDistance) return;
+
+        GameHUD.Prompt("[E] 문 열기"); // 문 가까이 있으면 키 안내 (화면 가운데 아래)
+        if (!Keyboard.current.eKey.wasPressedThisFrame) return;
 
         SceneTravel.Travel(targetScene, targetDoorId);
     }

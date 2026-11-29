@@ -20,7 +20,15 @@ public class EntranceShutter : MonoBehaviour
     // 교실에 다녀와서 학교 씬이 다시 로드돼도 닫힌 상태 유지
     static bool closedUntilEnding;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    internal static void ResetOnGameStart() => closedUntilEnding = false;
+    internal static void ResetOnGameStart() { closedUntilEnding = false; ScarePlaying = false; }
+
+    [Header("셔터가 떨어진 뒤 연출")]
+    public string startledLine = "뭐야? 하… 놀랐잖아";
+    public string stairsLine = "잘 안 보이네… 손전등을 켜야겠어";
+    public string stairsName = "Stair_1F_2F";
+    public string nextMission = "손전등을 켜고 과학실로 이동해보자";
+    /// <summary>셔터 연출(고개 돌리기) 중이면 true — 그동안 인벤토리 등은 열리지 않는다.</summary>
+    public static bool ScarePlaying { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Init()
@@ -146,12 +154,79 @@ public class EntranceShutter : MonoBehaviour
                 impacted = true;
                 SetCollision(true);
                 AudioClip impact = Resources.Load<AudioClip>("Audio/EntranceShutterClose");
-                if (impact != null) AudioSource.PlayClipAtPoint(impact, closedBounds.center);
+                if (impact != null)
+                {
+                    // 깜짝 놀랄 만큼 크게: 거리와 상관없이 최대 볼륨(2D)으로 한 번 + 셔터 위치(3D)에서 한 번 겹쳐서
+                    var loud = new GameObject("ShutterSlamSound").AddComponent<AudioSource>();
+                    loud.clip = impact;
+                    loud.spatialBlend = 0f;
+                    loud.volume = 1f;
+                    loud.priority = 0;
+                    loud.Play();
+                    Destroy(loud.gameObject, impact.length + 0.2f);
+                    AudioSource.PlayClipAtPoint(impact, closedBounds.center, 1f);
+                }
             }
             if (frame >= SettleFrame) break;
             yield return null;
         }
         closedUntilEnding = true;
+        yield return Scare();
+    }
+
+    // 셔터가 쾅 닫히면: 놀라서 셔터 쪽으로 홱 돌아보고 → 혼잣말 → 계단 쪽을 바라보며 혼잣말 → 다시 조작
+    IEnumerator Scare()
+    {
+        var pc = GameObject.FindWithTag("Player")?.GetComponent<PlayerController>();
+        if (pc == null || pc.cameraTransform == null) yield break;
+        ScarePlaying = true;
+        pc.enabled = false;
+        yield return new WaitForSeconds(0.15f);
+
+        // 1) 셔터 쪽으로 빠르게
+        yield return TurnTo(pc, closedBounds.center + Vector3.up * 0.2f, 0.55f);
+        GameHUD.Say(startledLine, 2.6f);
+        yield return new WaitForSeconds(2.4f);
+
+        // 2) 계단 쪽으로 천천히
+        Vector3 stairs = closedBounds.center - insideDir * -6f; // 계단을 못 찾으면 건물 안쪽 6m
+        var stairsGo = GameObject.Find(stairsName);
+        if (stairsGo != null)
+        {
+            Renderer[] rs = stairsGo.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                stairs = new Vector3(b.center.x, b.min.y + 1.6f, b.center.z);
+            }
+        }
+        yield return TurnTo(pc, stairs, 1.4f);
+        GameHUD.Say(stairsLine, 2.6f);
+        yield return new WaitForSeconds(2.2f);
+        GameHUD.Hint("[F] 손전등 켜기", 4f); // 대사 뒤에 조작 안내 (화면 가운데 아래)
+
+        // 3) 다시 조작 + 다음 임무
+        if (!string.IsNullOrEmpty(nextMission)) Mission.Set(nextMission);
+        pc.enabled = true;
+        ScarePlaying = false;
+    }
+
+    // 플레이어 시점을 target 쪽으로 부드럽게 돌린다 (몸은 좌우, 고개는 위아래)
+    static IEnumerator TurnTo(PlayerController pc, Vector3 target, float seconds)
+    {
+        Vector3 eye = pc.cameraTransform.position;
+        Vector3 d = target - eye;
+        float toYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        float toPitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg; // 아래를 보면 +
+        float fromYaw = pc.Yaw, fromPitch = pc.Pitch;
+        for (float t = 0f; t < 1f; )
+        {
+            t = Mathf.Min(1f, t + Time.deltaTime / seconds);
+            float e = Mathf.SmoothStep(0f, 1f, t);
+            pc.SetLook(Mathf.LerpAngle(fromYaw, toYaw, e), Mathf.Lerp(fromPitch, toPitch, e));
+            yield return null;
+        }
     }
 
     // Shutter_Slam animates the Open shape key in Blender. Begin at its first moving key (frame 10).

@@ -55,7 +55,7 @@ public class IntroRadio : MonoBehaviour
         if (!PlayOnGameStart)
         {
             // 연출 없이 바로 조작 가능. 조작 안내만 잠깐 보여준다.
-            GameHUD.Hint("[WASD] 이동", 3.5f);
+            GameHUD.Hint("[WASD] 이동      [TAB] 인벤토리", 4f);
             return;
         }
         var go = new GameObject("IntroRadio");
@@ -133,7 +133,7 @@ public class IntroRadio : MonoBehaviour
 
         if (pc != null) pc.enabled = true;
         IsPlaying = false;
-        GameHUD.Hint("[WASD] 이동", 3.5f);
+        GameHUD.Hint("[WASD] 이동      [TAB] 인벤토리", 4f);
         Destroy(gameObject);
     }
 

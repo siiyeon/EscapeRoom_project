@@ -109,6 +109,8 @@ public class DoubleDoorController : MonoBehaviour
         if (Keyboard.current == null) return;
 
         float dist = Vector3.Distance(doorwayCenter, playerTransform.position);
+        if (!isOpen && dist <= interactionDistance && !InventoryUI.IsOpen)
+            GameHUD.Prompt("[E] 문 열기"); // 키 안내 (화면 가운데 아래). 열린 뒤에는 들어가면 자동으로 닫히므로 안내 없음
         if (!KeyPickup.ConsumedInteractionThisFrame && !InventoryUI.IsOpen && dist <= interactionDistance && Keyboard.current.eKey.wasPressedThisFrame)
         {
             if (isOpen) CloseDoors();
