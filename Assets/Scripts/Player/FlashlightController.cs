@@ -5,7 +5,19 @@ using TMPro;
 public class FlashlightController : MonoBehaviour
 {
     // 씬이 바뀌어도 플레이어와 함께 유지되는 손전등 (인벤토리의 손전등/배터리 장비가 사용)
-    public static FlashlightController Instance { get; private set; }
+    // 교실 씬에도 Player가 하나 더 들어 있어서(바로 테스트용), 씬이 바뀌면 그 복사본이 잠깐 생겼다가 지워진다.
+    // 그 복사본을 가리키다 사라지면 배터리 표시가 안 보이므로, 항상 "지금 살아 있는 손전등"을 찾아서 돌려준다.
+    static FlashlightController instance;
+    public static FlashlightController Instance
+    {
+        get
+        {
+            if (instance != null && instance.isActiveAndEnabled) return instance;
+            foreach (var f in FindObjectsByType<FlashlightController>(FindObjectsSortMode.None))
+                if (f.isActiveAndEnabled) { instance = f; return f; }
+            return null;
+        }
+    }
     public float BatteryPercent => batteryPercent;
     public bool IsOn => isOn;
 
@@ -46,8 +58,8 @@ public class FlashlightController : MonoBehaviour
     public float lowBatteryThreshold = 20f;
     private float defaultIntensity = 3.5f;
 
-    void Awake() { Instance = this; }
-    void OnDestroy() { if (Instance == this) Instance = null; }
+    void Awake() { if (instance == null || !instance.isActiveAndEnabled) instance = this; }
+    void OnDestroy() { if (instance == this) instance = null; }
 
     void Start()
     {

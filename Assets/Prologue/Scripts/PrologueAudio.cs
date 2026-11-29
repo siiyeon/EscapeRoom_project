@@ -69,6 +69,8 @@ public class PrologueAudio : MonoBehaviour
             default: rainVolTarget = 0f; break;
         }
     }
+    // 빗소리를 서서히 키우지 않고 지금 설정(SetRain) 값으로 바로 맞춘다 (씬 시작부터 비가 내리고 있을 때)
+    public void SnapRain() { rainSrc.volume = rainVolTarget; rainLP.cutoffFrequency = rainCutTarget; }
     public void SetEngine(float vol, float pitch) { engineVolTarget = vol; enginePitchTarget = pitch; }
     public void Thunder(float delay, float vol) { StartCoroutine(Delayed(delay, () => sfx.PlayOneShot(thunder, vol))); }
     public void Ring() { sfx.PlayOneShot(ring, 0.55f); }

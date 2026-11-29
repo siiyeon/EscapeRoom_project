@@ -212,23 +212,51 @@ public class InventoryUI : MonoBehaviour
         Label(new Rect(900f, 815f, 630f, 34f), "[WASD] 이동    [TAB] 닫기    [마우스 좌클릭] 사용", hintStyle);
     }
 
-    // 임무: 오른쪽 설명 칸(네모)과 같은 가로 범위, 바로 위.
-    // 글자 크기는 임무가 바뀌어도 항상 같다 (기준 문장이 네모 너비보다 살짝 작게 들어가는 크기).
-    // 기준 문장보다 긴 임무가 생기면 그때만 네모 안에 들어가도록 줄인다.
-    const string MissionSizeReference = "[임무: 손전등을 켜고 과학실로 이동해보자]";
+    // 임무: 오른쪽 위 (설명 칸 위쪽 빈 공간, x 1080~1530 / y 18~150)를 크게 채운다. 괄호 없이 "임무: ..." 형식.
+    // 글자 크기는 임무가 바뀌어도 항상 같다: 기준 문장이 이 공간에 두 줄로 꽉 차는 크기.
+    // 한 줄에 안 들어가면 단어(띄어쓰기) 단위로, 두 줄 길이가 비슷하게 나눈다 (글자 중간에서 끊지 않음).
+    const string MissionSizeReference = "임무: 손전등을 켜고 과학실로 이동해보자";
+    static readonly Rect MissionArea = new Rect(1080f, 18f, 450f, 132f);
 
     void DrawMission()
     {
-        Rect box = T(new Rect(1120f, 34f, 410f, 70f));   // 아래 설명 칸(1120, 폭 410)과 같은 가로 범위
-        var content = new GUIContent("[임무: " + Mission.Current + "]");
-        missionStyle.fontSize = 100;
-        float refWidth = missionStyle.CalcSize(new GUIContent(MissionSizeReference)).x;
-        float textWidth = missionStyle.CalcSize(content).x;
-        float fit = box.width * 0.95f;
-        int size = Mathf.FloorToInt(100f * fit / Mathf.Max(refWidth, textWidth, 1f));
-        missionStyle.fontSize = Mathf.Max(size, Mathf.RoundToInt(14f * k));
+        Rect box = T(MissionArea);
+        missionStyle.wordWrap = false;
         missionStyle.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(box, content, missionStyle);
+
+        // 기준 문장을 두 줄로 예쁘게 나눴을 때 가로·세로가 맞는 크기 (임무가 바뀌어도 고정)
+        missionStyle.fontSize = 100;
+        float refLine = Width(SplitTwoLines(MissionSizeReference, out _));
+        int byWidth = Mathf.FloorToInt(100f * box.width * 0.95f / Mathf.Max(refLine, 1f));
+        int byHeight = Mathf.FloorToInt(100f * box.height * 0.92f / Mathf.Max(missionStyle.lineHeight * 2f, 1f));
+        int size = Mathf.Max(Mathf.Min(byWidth, byHeight), Mathf.RoundToInt(14f * k));
+
+        string text = "임무: " + Mission.Current;
+        missionStyle.fontSize = size;
+        if (Width(text) > box.width * 0.95f) text = SplitTwoLines(text, out _);
+        GUI.Label(box, text, missionStyle);
+    }
+
+    float Width(string s)
+    {
+        float w = 0f;
+        foreach (string line in s.Split('\n')) w = Mathf.Max(w, missionStyle.CalcSize(new GUIContent(line)).x);
+        return w;
+    }
+
+    // 띄어쓰기 위치 중에서 두 줄의 길이 차이가 가장 작은 곳에서 줄을 바꾼다
+    string SplitTwoLines(string s, out float longest)
+    {
+        string[] words = s.Split(' ');
+        string best = s; longest = float.MaxValue;
+        for (int i = 1; i < words.Length; i++)
+        {
+            string a = string.Join(" ", words, 0, i), b = string.Join(" ", words, i, words.Length - i);
+            float w = Mathf.Max(missionStyle.CalcSize(new GUIContent(a)).x, missionStyle.CalcSize(new GUIContent(b)).x);
+            if (w < longest) { longest = w; best = a + "\n" + b; }
+        }
+        if (longest == float.MaxValue) longest = missionStyle.CalcSize(new GUIContent(s)).x;
+        return best;
     }
 
     void DrawGear(Vector2 origin)

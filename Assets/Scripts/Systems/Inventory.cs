@@ -78,7 +78,7 @@ public static class Inventory
 }
 
 /// <summary>
-/// 현재 임무. 인벤토리 오른쪽 위에 "[임무: ...]"로 표시된다.
+/// 현재 임무. 인벤토리 오른쪽 위에 "임무: ..."로 표시된다.
 /// 진행에 따라 Mission.Set("새 임무")로 바꾸면 된다.
 /// </summary>
 public static class Mission
