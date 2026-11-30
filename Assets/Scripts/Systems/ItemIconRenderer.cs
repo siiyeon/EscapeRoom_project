@@ -37,7 +37,7 @@ public static class ItemIconRenderer
             r.receiveShadows = false;
             any = true;
         }
-        if (!any) { Object.Destroy(root); return null; }
+        if (!any) { Object.DestroyImmediate(root); return null; }
 
         Renderer[] parts = root.GetComponentsInChildren<Renderer>();
         Bounds b = parts[0].bounds;
@@ -119,10 +119,12 @@ public static class ItemIconRenderer
         catch (System.Exception e) { Debug.LogWarning("[ItemIconRenderer] 아이콘을 만들지 못했습니다: " + e.Message); }
         cam.targetTexture = null;
 
-        Object.Destroy(camGo);
-        Object.Destroy(lightGo);
-        Object.Destroy(root);
-        foreach (Material m in tempMaterials) Object.Destroy(m);
+        // 바로 다음 아이콘(같은 프레임)을 찍을 때 이번 촬영 물체가 배경에 찍히지 않도록 즉시 지운다
+        // (Destroy는 프레임 끝에 지워져서, 손전등 다음에 찍은 배터리 아이콘 뒤에 손전등 조각이 찍혔었다)
+        Object.DestroyImmediate(camGo);
+        Object.DestroyImmediate(lightGo);
+        Object.DestroyImmediate(root);
+        foreach (Material m in tempMaterials) Object.DestroyImmediate(m);
         return rt;
     }
 
