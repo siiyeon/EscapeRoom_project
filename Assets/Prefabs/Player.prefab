@@ -234,7 +234,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.05
   far clip plane: 1000
   field of view: 60
   orthographic: 0
@@ -455,7 +455,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8608a22537e31e245bb8979cd5f92e43, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.12
+      value: -0.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8608a22537e31e245bb8979cd5f92e43, type: 3}
       propertyPath: m_LocalRotation.x
