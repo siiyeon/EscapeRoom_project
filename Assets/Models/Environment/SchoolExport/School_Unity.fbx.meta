@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Glass
+    second: {fileID: 2100000, guid: 29f26da21d6649ddb0a0e2feee0fb9a8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Baked_Bark
     second: {fileID: 2100000, guid: 8bd7f6fb0fe34cd5b921e67bd6c6cbeb, type: 2}
   - first:

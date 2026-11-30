@@ -106,6 +106,8 @@ public class KeyPickup : MonoBehaviour
         };
         if (!Inventory.Add(item)) return;
         HasKey2 = true;
+        AudioClip pickupSound = Resources.Load<AudioClip>("Audio/KeyPickup");
+        if (pickupSound != null) AudioSource.PlayClipAtPoint(pickupSound, transform.position);
         GameHUD.Say("정문 열쇠를 획득했다.", noticeDuration);
         GameHUD.Hint("[TAB] 인벤토리", noticeDuration);
         StartCoroutine(SayAfter("열쇠도 찾았으니, 이제 안으로 들어가 보자.", noticeDuration));

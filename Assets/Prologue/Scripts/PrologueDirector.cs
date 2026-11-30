@@ -219,8 +219,8 @@ public class PrologueDirector : MonoBehaviour
         cam.transform.SetParent(null, true);
         var stationCam = StartCoroutine(StationCamera(18f));
         yield return Fade(1, 0, 1.5f);
-        sfx.Ring();
-        yield return Say("(따르르릉… 따르르릉…)", 2.4f);
+        sfx.IncomingRadio();
+        yield return Say("(치지직… 무전이 들어온다)", 2.4f);
         yield return MicUp();
         listening = true;
         yield return new WaitForSeconds(0.5f);

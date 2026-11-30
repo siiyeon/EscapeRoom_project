@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace PrologueCutscene
 {
-// 프롤로그 시안용 효과음 — 외부 사운드 파일 없이 코드로 합성한다.
-// 빗소리, 천둥, 다이얼 전화벨, 무전 잡음/스켈치/송신음, 와이퍼, 엔진
+// 프롤로그와 학교에서 사용하는 효과음.
 public class PrologueAudio : MonoBehaviour
 {
     public enum RainMode { Outside, InCar, Indoor, Silent }
 
     const int SR = 22050;
     System.Random rng = new System.Random(7);
-    AudioClip keyClick, keyThock, rain, thunder, ring, staticLoop, squelch, beep, wiper, engine;
+    AudioClip keyClick, keyThock, rain, thunder, alternateThunder, staticLoop, squelch, beep, wiper, engine;
     AudioSource rainSrc, engineSrc, staticSrc, sfx, keySrc;
     AudioLowPassFilter rainLP;
+    bool playAlternateThunder;
     float rainVolTarget, rainCutTarget = 22000f, engineVolTarget, enginePitchTarget = 1f, staticVolTarget;
 
     float N() { return (float)(rng.NextDouble() * 2.0 - 1.0); }
@@ -72,18 +72,28 @@ public class PrologueAudio : MonoBehaviour
     // 빗소리를 서서히 키우지 않고 지금 설정(SetRain) 값으로 바로 맞춘다 (씬 시작부터 비가 내리고 있을 때)
     public void SnapRain() { rainSrc.volume = rainVolTarget; rainLP.cutoffFrequency = rainCutTarget; }
     public void SetEngine(float vol, float pitch) { engineVolTarget = vol; enginePitchTarget = pitch; }
-    public void Thunder(float delay, float vol) { StartCoroutine(Delayed(delay, () => sfx.PlayOneShot(thunder, vol))); }
-    public void Ring() { sfx.PlayOneShot(ring, 0.55f); }
+    public void Thunder(float delay, float vol)
+    {
+        StartCoroutine(Delayed(delay, () =>
+        {
+            AudioClip clip = playAlternateThunder && alternateThunder != null ? alternateThunder : thunder;
+            playAlternateThunder = !playAlternateThunder;
+            sfx.PlayOneShot(clip, vol);
+        }));
+    }
+    public void IncomingRadio()
+    {
+        AudioClip clip = Resources.Load<AudioClip>("Audio/PrologueRadioIncoming");
+        sfx.PlayOneShot(clip != null ? clip : squelch, 0.55f);
+    }
     public void Wiper() { sfx.PlayOneShot(wiper, 0.35f); }
     public void RadioStart(bool outgoing)
     {
         if (outgoing) sfx.PlayOneShot(beep, 0.35f);
-        sfx.PlayOneShot(squelch, outgoing ? 0.25f : 0.5f);
         staticVolTarget = outgoing ? 0.10f : 0.22f;
     }
     public void RadioEnd()
     {
-        sfx.PlayOneShot(squelch, 0.45f);
         staticVolTarget = 0f;
     }
     // 컴퓨터 키보드 타이핑 소리 (글자 하나마다)
@@ -120,7 +130,8 @@ public class PrologueAudio : MonoBehaviour
             }
             keyThock = Make("KeyThock", e);
         }
-        // 빗소리 (6초 루프): 핑크 노이즈 + 빗방울 톡톡
+        rain = Resources.Load<AudioClip>("Audio/Rain");
+        if (rain == null)
         {
             int n = SR * 6; var d = new float[n]; float lp = 0, lp2 = 0;
             for (int i = 0; i < n; i++) { float w = N(); lp += (w - lp) * 0.25f; lp2 += (lp - lp2) * 0.08f; d[i] = lp * 0.7f + lp2 * 0.6f; }
@@ -131,7 +142,11 @@ public class PrologueAudio : MonoBehaviour
             }
             d = LoopFade(d, 0.4f); rain = Make("Rain", d);
         }
-        // 천둥 (7초): 날카로운 첫 소리 + 길게 우르릉
+        thunder = Resources.Load<AudioClip>("Audio/Thunder1");
+        alternateThunder = Resources.Load<AudioClip>("Audio/Thunder2");
+        if (thunder == null)
+            thunder = alternateThunder;
+        if (thunder == null)
         {
             int n = SR * 7; var d = new float[n]; float br = 0, lp = 0;
             for (int i = 0; i < n; i++)
@@ -145,26 +160,12 @@ public class PrologueAudio : MonoBehaviour
             }
             thunder = Make("Thunder", d);
         }
-        // 다이얼 전화벨 (따르르릉 x2)
-        {
-            int n = (int)(SR * 2.4f); var d = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)SR; bool on = (t < 0.95f) || (t > 1.35f && t < 2.3f);
-                if (!on) continue;
-                float strike = Mathf.Repeat(t * 22f, 1f); float hammer = Mathf.Exp(-strike * 6f);
-                float bell = Mathf.Sin(2 * Mathf.PI * 1180f * t) * 0.6f + Mathf.Sin(2 * Mathf.PI * 1430f * t) * 0.4f + Mathf.Sin(2 * Mathf.PI * 2710f * t) * 0.25f;
-                d[i] = bell * (0.35f + 0.65f * hammer);
-            }
-            ring = Make("PhoneRing", d);
-        }
         // 무전 잡음 루프 / 스켈치 / 송신음
         {
             int n = SR * 2; var d = new float[n]; float lp = 0, hp = 0;
             for (int i = 0; i < n; i++)
             {
                 float w = N(); lp += (w - lp) * 0.45f; hp += (lp - hp) * 0.05f; float band = lp - hp;
-                if (rng.NextDouble() < 0.0015) band += N() * 3f;
                 d[i] = band;
             }
             d = LoopFade(d, 0.2f); staticLoop = Make("RadioStatic", d);

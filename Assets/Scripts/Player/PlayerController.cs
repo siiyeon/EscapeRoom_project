@@ -33,6 +33,7 @@ public class PlayerController : MonoBehaviour
     private float cameraPitch = 0f;
     private bool isCrouching = false;
     private bool isGrounded = false;
+    private AudioSource footsteps;
 
     // 연출(예: 셔터가 떨어진 뒤 고개 돌리기)에서 시점을 직접 정할 때 사용
     public float Yaw => transform.eulerAngles.y;
@@ -51,6 +52,16 @@ public class PlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
         controller.height = standingHeight;
         controller.center = Vector3.zero;
+
+        AudioClip footstepClip = Resources.Load<AudioClip>("Audio/PlayerFootsteps");
+        if (footstepClip != null)
+        {
+            footsteps = gameObject.AddComponent<AudioSource>();
+            footsteps.playOnAwake = false;
+            footsteps.clip = footstepClip;
+            footsteps.loop = true;
+            footsteps.volume = 0.5f;
+        }
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -123,7 +134,11 @@ public class PlayerController : MonoBehaviour
 
     void Move()
     {
-        if (Keyboard.current == null) return;
+        if (Keyboard.current == null)
+        {
+            StopFootsteps();
+            return;
+        }
 
         // WASD 수평 이동
         float x = 0f;
@@ -145,7 +160,10 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector3 move = (transform.right * x + transform.forward * z).normalized;
+        Vector3 positionBeforeMove = transform.position;
         controller.Move(move * currentSpeed * Time.deltaTime);
+        Vector3 displacement = transform.position - positionBeforeMove;
+        displacement.y = 0f;
 
         // 점프: 바닥에 있고 웅크리지 않았을 때 발동
         if (Keyboard.current.spaceKey.wasPressedThisFrame && isGrounded && !isCrouching)
@@ -155,6 +173,33 @@ public class PlayerController : MonoBehaviour
 
         // 중력 계산 및 수직 이동 적용
         verticalVelocity.y += gravity * Time.deltaTime;
-        controller.Move(verticalVelocity * Time.deltaTime);
+        CollisionFlags verticalCollision = controller.Move(verticalVelocity * Time.deltaTime);
+
+        bool walkingOnGround = (verticalCollision & CollisionFlags.Below) != 0 && verticalVelocity.y <= 0f;
+        UpdateFootsteps(walkingOnGround && move.sqrMagnitude > 0f && displacement.sqrMagnitude > 0.00000001f, currentSpeed);
+    }
+
+    void UpdateFootsteps(bool isMovingOnGround, float movementSpeed)
+    {
+        if (footsteps == null) return;
+        if (!isMovingOnGround)
+        {
+            StopFootsteps();
+            return;
+        }
+
+        footsteps.pitch = walkSpeed > 0f ? movementSpeed / walkSpeed : 1f;
+        footsteps.volume = isCrouching ? 0.25f : 0.5f;
+        if (!footsteps.isPlaying) footsteps.Play();
+    }
+
+    void OnDisable()
+    {
+        StopFootsteps();
+    }
+
+    void StopFootsteps()
+    {
+        if (footsteps != null && footsteps.isPlaying) footsteps.Stop();
     }
 }

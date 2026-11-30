@@ -22,7 +22,7 @@ public class FlashlightController : MonoBehaviour
     public bool IsOn => isOn;
 
     [Header("켜면 화면 오른쪽 아래에 보이는 손전등 모델 (Resources 폴더의 모델 이름)")]
-    public string viewModelResource = "Flashlight";
+    public string viewModelResource = PoliceFlashlightModel.ResourceName;
     public Vector3 viewModelOffset = new Vector3(0.31f, -0.29f, 0.55f); // 카메라 기준 위치 (오른쪽, 아래, 앞) — 손잡이 절반은 화면 밖
     public Vector3 viewModelAngles = new Vector3(4f, -10f, 0f);         // 살짝 안쪽을 비추듯 기울임
     public float viewModelScale = 1.4f;
@@ -97,10 +97,17 @@ public class FlashlightController : MonoBehaviour
     void CreateViewModel()
     {
         Transform cam = flashlightLight != null ? flashlightLight.transform.parent : null;
-        GameObject prefab = string.IsNullOrEmpty(viewModelResource) ? null : Resources.Load<GameObject>(viewModelResource);
-        if (cam == null || prefab == null) return;
+        if (cam == null || string.IsNullOrEmpty(viewModelResource)) return;
 
-        GameObject model = Instantiate(prefab);
+        GameObject model = viewModelResource == PoliceFlashlightModel.ResourceName ? PoliceFlashlightModel.Create() : null;
+        bool redesigned = model != null;
+        if (model == null)
+        {
+            GameObject prefab = Resources.Load<GameObject>(viewModelResource);
+            if (prefab == null) return;
+            model = Instantiate(prefab);
+        }
+
         model.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
         foreach (Light l in model.GetComponentsInChildren<Light>(true)) Destroy(l);
@@ -156,18 +163,21 @@ public class FlashlightController : MonoBehaviour
                 ApplyBeamPattern(spot);
             }
 
-            // 손전등 머리가 빛나 보이게: 렌즈/LED 재질을 발광시키고, 머리 주변을 비추는 아주 작은 빛 추가
-            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            // 교체 모델은 각 렌즈 재질에 발광값을 직접 설정한다.
+            if (!redesigned)
             {
-                if (r.name != "FL_Lens" && r.name != "FL_LED" && r.name != "FL_Reflector") continue;
-                Material[] mats = r.materials; // 이 손전등 전용 복사본
-                foreach (Material m in mats)
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
                 {
-                    m.EnableKeyword("_EMISSION");
-                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                    m.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.85f) * (r.name == "FL_Reflector" ? 1.5f : 4f));
+                    if (r.name != "FL_Lens" && r.name != "FL_LED" && r.name != "FL_Reflector") continue;
+                    Material[] mats = r.materials; // 이 손전등 전용 복사본
+                    foreach (Material m in mats)
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                        m.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.85f) * (r.name == "FL_Reflector" ? 1.5f : 4f));
+                    }
+                    r.materials = mats;
                 }
-                r.materials = mats;
             }
             var glow = new GameObject("LensGlow").AddComponent<Light>();
             glow.transform.SetParent(anchor, false);

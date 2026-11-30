@@ -33,7 +33,7 @@ public static class PoliceGear
 
     static void GiveStartingGear()
     {
-        InventoryItem flashlight = Give(FlashlightId, "Flashlight", "손전등", "Flashlight", "손전등 (Flashlight)",
+        InventoryItem flashlight = Give(FlashlightId, PoliceFlashlightModel.ResourceName, "손전등", "Flashlight", "손전등 (Flashlight)",
             "경찰 지급용 손전등.\nF키를 눌러서 사용할 수 있다.");
         if (flashlight != null)
         {
@@ -67,7 +67,9 @@ public static class PoliceGear
     static InventoryItem Give(string id, string modelResource, string shortName, string englishName, string title, string description)
     {
         if (Inventory.Has(id)) return null;
-        var model = Resources.Load<GameObject>(modelResource);
+        GameObject generated = modelResource == PoliceFlashlightModel.ResourceName ? PoliceFlashlightModel.Create() : null;
+        if (generated != null) generated.SetActive(false);
+        var model = generated != null ? generated : Resources.Load<GameObject>(modelResource);
         if (model == null) Debug.LogWarning($"[PoliceGear] 장비 모델 '{modelResource}'를 Resources 폴더에서 찾지 못했습니다. 아이콘 없이 넣습니다.");
 
         var item = new InventoryItem
@@ -79,6 +81,7 @@ public static class PoliceGear
             Description = description,
             Icon = model != null ? ItemIconRenderer.Render(model) : null,
         };
+        if (generated != null) Object.Destroy(generated);
         return Inventory.AddGear(item) ? item : null;
     }
 }
