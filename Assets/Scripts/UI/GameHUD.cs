@@ -85,6 +85,7 @@ public class GameHUD : MonoBehaviour
         if (sayAlpha > 0f) Draw(new Rect(w * 0.1f, h * 0.80f, w * 0.8f, h * 0.12f), sayText, sayStyle, sayAlpha);
 
         DrawBattery(w, h);
+        DrawStamina(w, h);
     }
 
     // 손전등 배터리: 화면 오른쪽 아래에 배터리 모양 + 남은 % (배경 없이). 시작 무전 연출 중에는 숨김.
@@ -129,6 +130,44 @@ public class GameHUD : MonoBehaviour
     }
 
     Texture2D white;
+    float staminaAlpha;
+
+    // 달리기 게이지: 화면 아래 가운데의 짧고 얇은 막대. 달리면 차오르고, 다 쓰면 붉게 깜빡이며 숨이 찬다.
+    // 게이지가 비어 있으면 서서히 사라진다.
+    void DrawStamina(float w, float h)
+    {
+        if (IntroRadio.IsPlaying) return;
+        float value = PlayerController.Exertion;
+        bool exhausted = PlayerController.Exhausted;
+        float targetAlpha = value > 0.005f || exhausted ? 1f : 0f;
+        staminaAlpha = Mathf.MoveTowards(staminaAlpha, targetAlpha, Time.unscaledDeltaTime * (targetAlpha > staminaAlpha ? 4f : 1.5f));
+        if (staminaAlpha <= 0.001f) return;
+        if (white == null)
+        {
+            white = new Texture2D(1, 1) { hideFlags = HideFlags.DontSave };
+            white.SetPixel(0, 0, Color.white);
+            white.Apply();
+        }
+
+        float bw = Mathf.Round(w * 0.14f), bh = Mathf.Max(3f, Mathf.Round(h * 0.006f));
+        float x = Mathf.Round((w - bw) / 2f), y = Mathf.Round(h * 0.94f);
+        float line = Mathf.Max(1f, Mathf.Round(h * 0.0012f));
+        float a = staminaAlpha;
+
+        // 바탕(어두운 홈) + 얇은 테두리
+        Fill(new Rect(x - line, y - line, bw + line * 2f, bh + line * 2f), new Color(0f, 0f, 0f, 0.55f * a));
+        Fill(new Rect(x, y, bw, bh), new Color(0.18f, 0.18f, 0.19f, 0.75f * a));
+
+        // 채움: 평소엔 흐린 회백색, 숨이 차면 어두운 붉은색으로 맥박처럼 깜빡임
+        Color fill = new Color(0.78f, 0.78f, 0.76f, 0.9f * a);
+        if (exhausted)
+        {
+            float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 7f);
+            fill = new Color(0.62f * pulse + 0.1f, 0.1f, 0.09f, 0.95f * a);
+        }
+        else if (value > 0.75f) fill = Color.Lerp(fill, new Color(0.75f, 0.35f, 0.3f, 0.9f * a), (value - 0.75f) / 0.25f);
+        Fill(new Rect(x, y, Mathf.Round(bw * Mathf.Clamp01(value)), bh), fill);
+    }
     GUIStyle batteryStyle;
 
     void Fill(Rect r, Color c)

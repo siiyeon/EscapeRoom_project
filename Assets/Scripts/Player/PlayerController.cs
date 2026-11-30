@@ -7,6 +7,17 @@ public class PlayerController : MonoBehaviour
     [Header("이동 속도 설정")]
     public float walkSpeed = 3.5f;
     public float sprintSpeed = 6.0f;
+
+    [Header("달리기 게이지 (숨참)")]
+    public float sprintSeconds = 1.5f;        // 이 시간(초)만 달리면 게이지가 가득 차서 숨이 찬다 (약 9m)
+    public float recoverSeconds = 5f;         // 가득 찬 게이지가 비는 데 걸리는 시간 (달리지 않을 때)
+    [Range(0f, 1f)] public float recoverBelow = 0f;    // 숨이 찬 뒤에는 게이지가 여기까지(0 = 완전히 빌 때까지) 내려와야 다시 달릴 수 있다 (그 전엔 걷기만)
+    public float exhaustedSpeedScale = 0.8f;  // 숨이 찼을 때 걷는 속도 배율 (헉헉대며 느려짐)
+
+    /// <summary>달리기 게이지 0~1 (1 = 숨이 턱까지 참). 화면 아래 게이지가 이 값을 보여준다.</summary>
+    public static float Exertion { get; private set; }
+    /// <summary>게이지를 다 써서 잠시 달릴 수 없는 상태</summary>
+    public static bool Exhausted { get; private set; }
     public float crouchSpeed = 2.0f;
     public float gravity = -20f;         // 체감상 덜 붕 뜨도록 중력 가속도를 현실감 있게 조정
 
@@ -46,6 +57,9 @@ public class PlayerController : MonoBehaviour
         cameraPitch = Mathf.Clamp(pitch, maxLookDownAngle, maxLookUpAngle);
         if (cameraTransform != null) cameraTransform.localEulerAngles = new Vector3(cameraPitch, 0f, 0f);
     }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStamina() { Exertion = 0f; Exhausted = false; }
 
     void Start()
     {
@@ -150,14 +164,21 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.dKey.isPressed) x += 1f;
 
         float currentSpeed = walkSpeed;
+        bool sprinting = false;
         if (isCrouching)
         {
             currentSpeed = crouchSpeed;
         }
-        else if (Keyboard.current.leftShiftKey.isPressed && z > 0)
+        else if (Keyboard.current.leftShiftKey.isPressed && z > 0 && !Exhausted)
         {
             currentSpeed = sprintSpeed;
+            sprinting = true;
         }
+        else if (Exhausted)
+        {
+            currentSpeed = walkSpeed * exhaustedSpeedScale;
+        }
+        UpdateExertion(sprinting && isGrounded);
 
         Vector3 move = (transform.right * x + transform.forward * z).normalized;
         Vector3 positionBeforeMove = transform.position;
@@ -177,6 +198,23 @@ public class PlayerController : MonoBehaviour
 
         bool walkingOnGround = (verticalCollision & CollisionFlags.Below) != 0 && verticalVelocity.y <= 0f;
         UpdateFootsteps(walkingOnGround && move.sqrMagnitude > 0f && displacement.sqrMagnitude > 0.00000001f, currentSpeed);
+    }
+
+    // 달리면 게이지가 차고, 가득 차면 숨이 차서 게이지가 0이 될 때까지 걷기만 가능하다
+    void UpdateExertion(bool sprinting)
+    {
+        if (sprinting) Exertion = Mathf.Min(1f, Exertion + Time.deltaTime / Mathf.Max(0.1f, sprintSeconds));
+        else Exertion = Mathf.Max(0f, Exertion - Time.deltaTime / Mathf.Max(0.1f, recoverSeconds));
+
+        if (!Exhausted && Exertion >= 1f)
+        {
+            Exhausted = true;
+            GameHUD.Say("하아… 하아… 숨차…", 2.4f);
+        }
+        else if (Exhausted && Exertion <= recoverBelow)
+        {
+            Exhausted = false;
+        }
     }
 
     void UpdateFootsteps(bool isMovingOnGround, float movementSpeed)
