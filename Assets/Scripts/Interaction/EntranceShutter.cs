@@ -26,7 +26,7 @@ public class EntranceShutter : MonoBehaviour
     public string startledLine = "뭐야? 하… 놀랐잖아";
     public string stairsLine = "잘 안 보이네… 손전등을 켜야겠어";
     public string stairsName = "Stair_1F_2F";
-    public string nextMission = "손전등을 켜고 과학실로 이동해보자";
+    public string nextMission = "";   // 비워두면 임무를 바꾸지 않는다 (임무는 "폐교 탐색하기" 유지)
     /// <summary>셔터 연출(고개 돌리기) 중이면 true — 그동안 인벤토리 등은 열리지 않는다.</summary>
     public static bool ScarePlaying { get; private set; }
 
