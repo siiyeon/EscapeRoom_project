@@ -88,6 +88,7 @@ public class SceneTravel : MonoBehaviour
         IntroRadio.ResetOnGameStart();
         Inventory.ResetOnGameStart();
         Mission.ResetOnGameStart();
+        SceneDoor.ResetOnGameStart();
 
         if (persistentPlayer != null)
         {

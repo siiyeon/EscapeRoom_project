@@ -26,12 +26,30 @@ public class SceneDoor : MonoBehaviour
     public float interactionDistance = 2.5f;
     public bool isLocked = false; // 잠그면 E키로 안 열림 (열쇠 퍼즐용)
 
+    [Header("잠긴 문을 열려고 할 때 (비워두면 아무 반응 없음)")]
+    public string lockedLine = "";     // 혼잣말 (화면 아래)
+    public string lockedMission = "";  // 바뀔 임무
+
+    // 열쇠로 연 문 (씬이 바뀌어도 유지, 게임을 새로 시작하면 다시 잠김)
+    static readonly System.Collections.Generic.HashSet<string> unlockedDoors = new System.Collections.Generic.HashSet<string>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    internal static void ResetOnGameStart() => unlockedDoors.Clear();
+
+    /// <summary>열쇠를 얻었을 때 호출: doorId 문(예: "School_Science")을 연다.</summary>
+    public static void Unlock(string doorId)
+    {
+        unlockedDoors.Add(doorId);
+        foreach (SceneDoor d in FindObjectsByType<SceneDoor>(FindObjectsSortMode.None))
+            if (d.doorId == doorId) d.isLocked = false;
+    }
+
     // 학교 씬에 자동으로 붙는 교실 이동 문 (학교 문 이름, 이 문의 id, 이동할 씬)
     // 새 교실 씬을 만들면 여기에 한 줄 추가
-    static readonly (string door, string id, string scene)[] SchoolDoors =
+    // 잠긴 문: 열려고 하면 혼잣말을 하고 임무가 바뀐다. Unlock("문 id")로 열 수 있다.
+    static readonly (string door, string id, string scene, bool locked, string line, string mission)[] SchoolDoors =
     {
-        ("Door_1F_C08", "School_Science", "ScienceRoom"), // 과학실
-        ("Door_2F_C06", "School_Music",   "MusicRoom"),   // 음악실
+        ("Door_1F_C08", "School_Science", "ScienceRoom", false, "", ""), // 과학실 (잠그려면 true + 대사/임무 입력)
+        ("Door_2F_C06", "School_Music",   "MusicRoom",   false, "", ""),   // 음악실
     };
 
     private Transform player;
@@ -64,12 +82,16 @@ public class SceneDoor : MonoBehaviour
             door.targetScene = d.scene;
             door.targetDoorId = "Room_Exit";
             door.schoolDoorName = d.door;
+            door.isLocked = d.locked && !unlockedDoors.Contains(d.id);
+            door.lockedLine = d.line;
+            door.lockedMission = d.mission;
         }
     }
 
     void Update()
     {
-        if (isLocked || SceneTravel.IsTraveling || KeyPickup.ConsumedInteractionThisFrame || InventoryUI.IsOpen || Keyboard.current == null) return;
+        if (SceneTravel.IsTraveling || KeyPickup.ConsumedInteractionThisFrame || InventoryUI.IsOpen || Keyboard.current == null) return;
+        if (isLocked && string.IsNullOrEmpty(lockedLine)) return; // 반응 없는 잠긴 문
 
         if (player == null)
         {
@@ -82,6 +104,14 @@ public class SceneDoor : MonoBehaviour
 
         GameHUD.Prompt("[E] 문 열기"); // 문 가까이 있으면 키 안내 (화면 가운데 아래)
         if (!Keyboard.current.eKey.wasPressedThisFrame) return;
+
+        if (isLocked)
+        {
+            // 문이 열리지 않는다 → 혼잣말 + 임무 변경
+            GameHUD.Say(lockedLine, 3f);
+            if (!string.IsNullOrEmpty(lockedMission)) Mission.Set(lockedMission);
+            return;
+        }
 
         SceneTravel.Travel(targetScene, targetDoorId);
     }
