@@ -106,6 +106,8 @@ public class IronGateController : MonoBehaviour
         }
     }
 
+    float nextChainSoundTime;
+
     void Update()
     {
         if (SceneTravel.IsTraveling || InventoryUI.IsOpen || IntroRadio.IsPlaying) return;
@@ -140,6 +142,16 @@ public class IronGateController : MonoBehaviour
         if (!KeyPickup.HasKey2)
         {
             GameHUD.Say("쇠사슬로 단단히 감겨 있다. 열쇠가 있어야겠어.", noticeDuration);
+            // 잠긴 철문을 흔드는 쇠사슬 소리 (연타해도 겹쳐서 시끄럽지 않게 끝난 뒤에만 다시 재생)
+            if (Time.time >= nextChainSoundTime)
+            {
+                AudioClip chainSound = Resources.Load<AudioClip>("Audio/GateChainLocked");
+                if (chainSound != null)
+                {
+                    AudioSource.PlayClipAtPoint(chainSound, gateCenter);
+                    nextChainSoundTime = Time.time + chainSound.length * 0.8f;
+                }
+            }
             return;
         }
 

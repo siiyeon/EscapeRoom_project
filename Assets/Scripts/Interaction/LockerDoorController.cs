@@ -37,6 +37,7 @@ public class LockerDoorController : MonoBehaviour
         Quaternion target = Quaternion.Inverse(parentRotation) * Quaternion.AngleAxis(sign * openAngle, Vector3.up)
             * parentRotation * closedRotation;
         IsOpen = true;
+        PlaySound("Audio/LockerOpen");
         motion = StartCoroutine(Animate(target));
     }
 
@@ -44,7 +45,14 @@ public class LockerDoorController : MonoBehaviour
     {
         if (!IsOpen || IsMoving) return;
         IsOpen = false;
+        PlaySound("Audio/LockerClose");
         motion = StartCoroutine(Animate(closedRotation));
+    }
+
+    void PlaySound(string path)
+    {
+        AudioClip clip = Resources.Load<AudioClip>(path);
+        if (clip != null) AudioSource.PlayClipAtPoint(clip, transform.position + panelCenterOffset);
     }
 
     IEnumerator Animate(Quaternion target)

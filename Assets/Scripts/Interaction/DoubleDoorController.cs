@@ -136,6 +136,9 @@ public class DoubleDoorController : MonoBehaviour
         leftOpenRot = leftClosedRot * Quaternion.Euler(0f, leftAngle, 0f);
         rightOpenRot = rightClosedRot * Quaternion.Euler(0f, -leftAngle, 0f);
 
+        AudioClip openSound = Resources.Load<AudioClip>("Audio/SchoolDoorOpen");
+        if (openSound != null) AudioSource.PlayClipAtPoint(openSound, doorwayCenter);
+
         StartAnimation(leftOpenRot, rightOpenRot, doorSpeed);
     }
 
