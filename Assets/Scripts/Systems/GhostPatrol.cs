@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public class GhostPatrol : MonoBehaviour
 {
-    [Range(0.1f, 0.95f)] public float walkingSpeedRatio = 0.8f;
+    [Range(0.1f, 0.95f)] public float walkingSpeedRatio = 0.95f;
     [Min(0.1f)] public float fallbackSpeed = 2.8f;
     [Min(0f)] public float pauseAtDestination = 1f;
     [Range(0f, 1f)] public float floorChangeChance = 0.4f; // 다음 목적지를 다른 층으로 고를 확률
@@ -14,6 +14,7 @@ public class GhostPatrol : MonoBehaviour
     public float FloorHeight { get; private set; }      // 2층 바닥 높이
     public float TopFloorHeight { get; private set; }   // 3층 바닥 높이 (2층과 3층을 오가며 순찰)
     public string allowedStairName = "Stair_2F_3F";     // 귀신이 오르내릴 수 있는 계단
+    public bool patrolThirdFloor = false;               // false면 2층만 돌아다닌다 (3층으로 올라가지 않음)
     public int PatrolPointCount => patrolPoints.Count;
 
     [Header("추격")]
@@ -92,14 +93,14 @@ public class GhostPatrol : MonoBehaviour
         if (floor2 == null || !TryGetBounds(floor2, out Bounds bounds))
         { Fail("Cannot find the second-floor model (Floor_2F)."); return; }
         FloorHeight = bounds.max.y;
-        TopFloorHeight = floor3 != null && TryGetBounds(floor3, out Bounds b3) ? b3.max.y : FloorHeight;
+        TopFloorHeight = patrolThirdFloor && floor3 != null && TryGetBounds(floor3, out Bounds b3) ? b3.max.y : FloorHeight;
         Transform school = floor2.root;
 
         // 2층 ~ 3층 높이만 길로 만든다. 2층↔3층 계단만 걸을 수 있고, 다른 계단(1층↔2층 등)은 빼서
         // 귀신이 1층으로 내려가지 않게 한다.
         var markups = new List<NavMeshBuildMarkup>();
         foreach (Transform item in school.GetComponentsInChildren<Transform>())
-            if (item.name.StartsWith("Stair_") && item.name != allowedStairName)
+            if (item.name.StartsWith("Stair_") && !(patrolThirdFloor && item.name == allowedStairName))
                 markups.Add(new NavMeshBuildMarkup { root = item, ignoreFromBuild = true });
         var sources = new List<NavMeshBuildSource>();
         NavMeshBuilder.CollectSources(school, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
@@ -451,7 +452,7 @@ public class GhostPatrol : MonoBehaviour
     {
         float patrolSpeed = player != null ? player.walkSpeed * walkingSpeedRatio : fallbackSpeed;
         float speed = chasing ? patrolSpeed * chaseSpeedMultiplier : patrolSpeed;
-        if (chasing && player != null) speed = Mathf.Max(speed, player.sprintSpeed * 1.05f);
+        if (chasing && player != null) speed = Mathf.Max(speed, player.sprintSpeed * 1.15f);
         agent.speed = Mathf.Max(0.1f, speed);
     }
 
