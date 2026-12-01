@@ -310,6 +310,7 @@ public class GhostPatrol : MonoBehaviour
 
         caughtPlayer = true;
         caughtAt = Time.unscaledTime;
+        PlayCatchScream();
         agent.isStopped = true;
         agent.updateRotation = false;
         UpdateAnimation(0f);
@@ -343,6 +344,19 @@ public class GhostPatrol : MonoBehaviour
         closeupLight.type = LightType.Point;
         closeupLight.range = 2f;
         closeupLight.intensity = 1.5f;
+    }
+
+    // 잡혀서 얼굴이 클로즈업될 때 여자 비명 (거리와 상관없이 크게 들리도록 2D로 재생)
+    static void PlayCatchScream()
+    {
+        var clip = Resources.Load<AudioClip>("Audio/GhostCatchScream");
+        if (clip == null) return;
+        var source = new GameObject("Ghost Catch Scream").AddComponent<AudioSource>();
+        source.clip = clip;
+        source.spatialBlend = 0f;
+        source.ignoreListenerPause = true;
+        source.Play();
+        Destroy(source.gameObject, clip.length + 0.1f);
     }
 
     void UpdateCloseup()
